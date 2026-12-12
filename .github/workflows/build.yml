@@ -1,50 +1,60 @@
 name: Build NOVA v12 Android APK
+
 on:
   push:
     paths:
-      - 'nova-v*.zip'
+      - 'nova-v12-elevenlabs-online.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Locate and unpack latest NOVA project
+
+      - name: Unpack NOVA Android project
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'nova-v*.zip' -printf '%f\n' | sort -V | tail -n 1)"
-          test -n "$ZIP_FILE" || { echo 'No nova-v*.zip found in repository root'; exit 1; }
+          ZIP_FILE='nova-v12-elevenlabs-online.zip'
+          test -f "$ZIP_FILE" || { echo "Missing $ZIP_FILE in repository root"; exit 1; }
           mkdir -p project
           unzip -q "$ZIP_FILE" -d project
-          SETTINGS="$(find project -name settings.gradle.kts -print -quit)"
-          test -n "$SETTINGS" || { echo 'settings.gradle.kts missing'; exit 1; }
-          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+          test -f project/settings.gradle.kts || { echo 'settings.gradle.kts missing from Android project ZIP'; exit 1; }
+          echo "PROJECT_DIR=$GITHUB_WORKSPACE/project" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: android-actions/setup-android@v3
+
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon --stacktrace assembleDebug
+
       - name: Verify APK
         run: |
           set -euo pipefail
           APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           ls -lh "$APK"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -52,6 +62,7 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
       - name: Upload resource pack
         uses: actions/upload-artifact@v4
         with:
