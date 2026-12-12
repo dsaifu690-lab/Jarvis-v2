@@ -1,9 +1,9 @@
-name: Build NOVA v12 Android APK
+name: Build NOVA v13 Android APK
 
 on:
   push:
     paths:
-      - 'nova-v12-elevenlabs-online.zip'
+      - 'nova-v13-elevenlabs-diagnostics.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE='nova-v12-elevenlabs-online.zip'
+          ZIP_FILE='nova-v13-elevenlabs-diagnostics.zip'
           test -f "$ZIP_FILE" || { echo "Missing $ZIP_FILE in repository root"; exit 1; }
           mkdir -p project
           unzip -q "$ZIP_FILE" -d project
@@ -62,7 +62,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NOVA-v12-debug-apk
+          name: NOVA-v13-debug-apk
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -70,7 +70,7 @@ jobs:
       - name: Upload resource pack
         uses: actions/upload-artifact@v4
         with:
-          name: NOVA-v12-resource-pack
+          name: NOVA-v13-resource-pack
           path: ${{ env.PROJECT_DIR }}/NOVA-Resources/**
           if-no-files-found: warn
           retention-days: 14
